@@ -3,6 +3,8 @@
 # Cache SQLite et rapport généré
 cache/
 output/
+# Pages perso publiées à côté du rapport (étiquettes et temps de jeu personnels)
+pages/
 # Python
 .venv/
 __pycache__/

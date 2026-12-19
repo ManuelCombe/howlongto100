@@ -232,9 +232,20 @@ def deployer():
     source = report.CHEMIN_DEFAUT
     if not source.exists():
         sys.exit("Pas de rapport : lance d'abord « python src/main.py report ».")
+    # Un déploiement remplace tout le site : une page oubliée ici disparaîtrait en ligne.
+    lien = report.LIEN_QUOI_JOUER in source.read_text(encoding="utf-8")
+    if lien and not report.PAGE_QUOI_JOUER.exists():
+        sys.exit(f"Le rapport mène à /quoi-jouer/, mais {report.PAGE_QUOI_JOUER} est absent.")
+    if report.PAGE_QUOI_JOUER.exists() and not lien:
+        sys.exit("Le rapport n'a pas le lien vers /quoi-jouer/ : relance « python src/main.py report ».")
     site = RACINE / "output" / "site"
-    site.mkdir(parents=True, exist_ok=True)
+    if site.exists():
+        shutil.rmtree(site)
+    site.mkdir(parents=True)
     shutil.copyfile(source, site / "index.html")
+    if (RACINE / "pages").is_dir():
+        shutil.copytree(RACINE / "pages", site, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("*:Zone.Identifier"))
     print("Déploiement sur Cloudflare (wrangler)…")
     r = subprocess.run(["npx", "--yes", "wrangler@4", "deploy"], cwd=RACINE)
     if r.returncode != 0:

@@ -8,7 +8,15 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-CHEMIN_DEFAUT = Path(__file__).resolve().parent.parent / "output" / "rapport.html"
+RACINE = Path(__file__).resolve().parent.parent
+CHEMIN_DEFAUT = RACINE / "output" / "rapport.html"
+# Page perso facultative (pages/ n'est pas versionné) : sans elle, pas de navigation.
+PAGE_QUOI_JOUER = RACINE / "pages" / "quoi-jouer" / "index.html"
+LIEN_QUOI_JOUER = '<a href="/quoi-jouer/">Que lancer ce soir ?</a>'
+NAVIGATION = f"""<nav class="sites" aria-label="Pages">
+    <a href="/" aria-current="page">Steam 100 %</a>
+    {LIEN_QUOI_JOUER}
+  </nav>"""
 
 
 def generer(lignes, resume, tags, definitions_tags, chemin=CHEMIN_DEFAUT):
@@ -22,7 +30,8 @@ def generer(lignes, resume, tags, definitions_tags, chemin=CHEMIN_DEFAUT):
     }
     # « </ » échappé pour ne pas fermer la balise <script> par accident
     blob = json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/")
-    html = MODELE.replace("__DONNEES__", blob)
+    navigation = NAVIGATION if PAGE_QUOI_JOUER.exists() else ""
+    html = MODELE.replace("__NAVIGATION__", navigation).replace("__DONNEES__", blob)
     Path(chemin).parent.mkdir(parents=True, exist_ok=True)
     Path(chemin).write_text(html, encoding="utf-8")
     return chemin
@@ -51,6 +60,9 @@ MODELE = r"""<!doctype html>
 body { margin: 0; background: var(--fond); color: var(--texte);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+.sites { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 18px; }
+.sites a { padding: 6px 0; border-bottom: 2px solid transparent; }
+.sites a[aria-current] { color: var(--texte); font-weight: 600; border-color: var(--accent); }
 h1 { font-size: 1.6rem; margin: 0 0 2px; }
 .sous-titre { color: var(--doux); margin: 0 0 20px; font-size: .9rem; }
 .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -139,6 +151,7 @@ tr.tague-jamais td:not(.tags), li.tague-jamais span { opacity: .5; }
 </head>
 <body>
 <main>
+  __NAVIGATION__
   <h1>Steam 100 %</h1>
   <p class="sous-titre">Temps restant estimé vers le 100 % des succès · généré le <span id="date"></span></p>
 
